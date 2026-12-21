@@ -372,3 +372,15 @@ git check-ignore .local/etl/1.2/records.jsonl .local/etl/1.2/catalog.json .local
 受保护标签 v0.1.0-ci.1 的 [50920423125](https://github.com/BCTCB/sensor-controller/actions/runs/50920423125) 上游检查均成功，但发布被 private_package_required 拒绝。随后通过仓库临时包读取令牌核对：后端包在 23:03:51Z 首次创建为 public，匿名 manifest 可读取；前端未发布。此处实际行为与“新包默认私有”的预期不符，不能记为成功。立即将 ENABLE_IMAGE_PUBLISH 设为 false；[50922555568](https://github.com/BCTCB/sensor-controller/actions/runs/50922555568) 按创建时间、关联仓库、唯一版本及精确 SHA 标签校验后，仅软删除本次后端试验包，随后匿名访问被拒绝。
 
 修复分支收紧发布前门禁：两份目标包必须已经存在且为 private，应用镜像不能用于探测新包默认可见性。增加 6 项直接执行发布入口的回归，覆盖缺失、public、internal、第二个包不符及两个 private 放行，现有 33 项与新增 6 项合计 **39 passed**。待确认无应用代码的包初始化与私有性，再经受保护 PR 和真实发布复验；1.7 仍未整步通过。
+
+#### 当前续接状态：私有镜像目标待配置
+
+[修复 PR #1](https://github.com/BCTCB/sensor-controller/pull/1) 的 push / PR 检查均成功，下载的实际报告为单元 **106 passed / 7 skipped**，真实双库 **74 passed / 0 skipped**；7 项单元跳过仍为在双库阶段执行的已知用例。PR 经普通 squash 合并进入 main，未使用管理员绕过，合并提交 `1c9cd36cdc56efbc2ea681a64fd8acf44c9c3d5f`；本地已同步。
+
+合并后 main 的 [50923676707](https://github.com/BCTCB/sensor-controller/actions/runs/50923676707) 也已成功，backend / frontend / integration 三项全部通过；publish 因发布开关关闭而未运行。
+
+随后两次不含应用代码的空白包初始化 [50923160701](https://github.com/BCTCB/sensor-controller/actions/runs/50923160701)、[50923286207](https://github.com/BCTCB/sensor-controller/actions/runs/50923286207) 仍实际得到 public，均在按唯一版本和精确 ci-private-bootstrap 标签校验后立即软删除并返回失败。第二次提交还补齐证据目录，但失败原因同样为实际可见性不符。未再次推送任何应用镜像。临时初始化工作流已确认为 disabled_manually，正式 ci.yml 为 active；独立无凭据检查确认后端应用试验标签与前端空白试验标签均被拒绝访问。
+
+个人 CLI 的既有 repo / workflow 权限已足以提交、推送、管理保护规则并运行 CI，最初 403 阻塞已解决；包读取和清理使用仓库现有的临时 Actions 令牌，没有扩大个人令牌权限。已确认现有 REST / GraphQL 管理面没有包可见性变更入口；浏览器备用通道仍不可用。发布保持 **ENABLE_IMAGE_PUBLISH=false**，等待提供已配置为 private 且允许本仓库 Actions 写入的两个 GHCR 包地址，或另一个已授权的私有镜像目标。
+
+远端证据集中在忽略目录 `.local/ci/remote/`：首次和修复后的 JUnit、前端/合成结果、故意失败/跳过日志、首次发布私有性拒绝日志、精确清理日志、两次空白初始化日志、服务器有效保护规则及工作流启停状态。最终续接清单仍为 `.local/sensor-1.7-resume.json`。**源码提交、推送、保护规则及远端检查已完成；成功私有镜像摘要和认证拉取仍待验。严格通过数保持 6/23，不记 1.7 整步通过，未执行 2.1。**
