@@ -1,28 +1,34 @@
-name: inspect-ghcr-visibility
+name: clean-ci-trial-package
 'on':
   push:
     branches: [codex/ci-ghcr-inspect]
 permissions:
   contents: read
 jobs:
-  inspect:
+  cleanup:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
       contents: read
-      packages: read
+      packages: write
     steps:
-      - name: Read package visibility without changing packages
+      - name: Remove only the public package created by this trial
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 - <<'PYCODE'
           import json, subprocess
-          for name in ('sensor-controller-backend', 'sensor-controller-frontend'):
-              result = subprocess.run(['gh', 'api', 'users/BCTCB/packages/container/' + name], capture_output=True, text=True)
-              if result.returncode:
-                  print(json.dumps({'name': name, 'exit': result.returncode, 'response': result.stdout.strip()}))
-              else:
-                  value = json.loads(result.stdout)
-                  print(json.dumps({**{k: value.get(k) for k in ('name', 'visibility', 'created_at', 'updated_at', 'html_url', 'version_count')}, 'repository': value.get('repository', {}).get('full_name')}))
+          endpoint = 'users/BCTCB/packages/container/sensor-controller-backend'
+          package = json.loads(subprocess.check_output(['gh', 'api', endpoint]))
+          assert package['visibility'] == 'public'
+          assert package['created_at'] == '2026-12-21T23:03:51Z'
+          assert package['repository']['full_name'] == 'BCTCB/sensor-controller'
+          assert package['version_count'] == 1
+          versions = json.loads(subprocess.check_output(['gh', 'api', endpoint + '/versions']))
+          assert len(versions) == 1
+          assert versions[0]['metadata']['container']['tags'] == ['sha-50d16c96bc4f82973fccb4a623ca3f65c49f7754']
+          subprocess.run(['gh', 'api', '--method', 'DELETE', endpoint], check=True)
+          check = subprocess.run(['gh', 'api', endpoint], capture_output=True, text=True)
+          assert check.returncode != 0 and json.loads(check.stdout)['status'] == '404'
+          print('PASS: only the identified trial package was soft-deleted; metadata now returns 404')
           PYCODE
