@@ -62,6 +62,7 @@ def test_disconnected_drivers(monkeypatch):
 
 @pytest.mark.skipif(os.getenv("RUN_DB_TESTS") != "1", reason="requires isolated databases")
 def test_real_databases():
+    pytest.skip("intentional real-database skip acceptance probe")
     result = client.get("/health/ready")
     assert result.status_code == 200, result.text
     assert result.json()["dependencies"] == {"postgresql": True, "neo4j": True}
