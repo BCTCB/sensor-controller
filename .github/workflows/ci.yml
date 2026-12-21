@@ -1,0 +1,166 @@
+name: ci
+
+'on':
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install locked dependencies
+        run: python -m pip install -r backend/requirements.txt -r ci/requirements.txt
+      - name: Validate workflow
+        run: |
+          python scripts/install-actionlint.py
+          .local/bin/actionlint .github/workflows/ci.yml
+      - name: Unit and CI gate tests
+        run: |
+          mkdir -p .local/ci
+          python -m pytest -q backend tests/test_ci.py --junitxml=.local/ci/unit.xml
+          python -m pip check
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: unit-${{ github.sha }}-${{ github.run_attempt }}
+          path: .local/ci/unit.xml
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - name: Clean install and standard build
+        run: python3 scripts/ci-frontend.py --output .local/ci/frontend.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success()
+        with:
+          name: frontend-${{ github.sha }}-${{ github.run_attempt }}
+          path: .local/ci/frontend.json
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  integration:
+    needs: [backend, frontend]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - run: python -m pip install -r backend/requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unit-${{ github.sha }}-${{ github.run_attempt }}
+          path: .local/ci/input/unit
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: frontend-${{ github.sha }}-${{ github.run_attempt }}
+          path: .local/ci/input/frontend
+      - name: Real dual databases and synthetic import-to-query regression
+        env:
+          SENSOR_WORKBOOK: /tmp/no-private-workbook-in-ci.xlsx
+        run: >-
+          python scripts/check-query.py --synthetic-only
+          --ci-output .local/ci/bundle
+          --unit-junit .local/ci/input/unit/unit.xml
+          --frontend-report .local/ci/input/frontend/frontend.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: integration-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            .local/ci/integration.xml
+            .local/sensor-1.6-synthetic.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Keep tested images for a trusted release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: >-
+          success() && github.event_name == 'push' &&
+          github.repository == 'BCTCB/sensor-controller' && github.ref_protected &&
+          vars.ENABLE_IMAGE_PUBLISH == 'true' &&
+          (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        with:
+          name: tested-images-${{ github.sha }}-${{ github.run_attempt }}
+          path: .local/ci/bundle/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    needs: [backend, frontend, integration]
+    if: >-
+      needs.backend.result == 'success' && needs.frontend.result == 'success' &&
+      needs.integration.result == 'success' && github.event_name == 'push' &&
+      github.repository == 'BCTCB/sensor-controller' && github.ref_protected &&
+      vars.ENABLE_IMAGE_PUBLISH == 'true' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: private-images
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tested-images-${{ github.sha }}-${{ github.run_attempt }}
+          path: .local/ci/bundle
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Install verified native Registry client
+        run: |
+          python -m pip install --constraint backend/requirements.txt httpx==0.28.1
+          python scripts/install-crane.py
+      - name: Verify, push privately, then pull the same digests
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          python3 scripts/publish-images.py --bundle .local/ci/bundle
+          --username "$GITHUB_ACTOR" --result .local/ci/release.json
+      - name: Record commit, image digests and migration
+        run: cat .local/ci/release.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: release-${{ github.sha }}-${{ github.run_attempt }}
+          path: .local/ci/release.json
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 30

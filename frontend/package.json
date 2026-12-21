@@ -1,0 +1,21 @@
+{
+  "name": "sensor-console",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "dev": "vite",
+    "build:offline": "tsc --noEmit -p tsconfig.offline.json && vite build --mode offline"
+  },
+  "dependencies": {
+    "antd": "5.27.6",
+    "react": "19.2.5",
+    "react-dom": "19.2.5"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3",
+    "vite": "7.3.2"
+  }
+}

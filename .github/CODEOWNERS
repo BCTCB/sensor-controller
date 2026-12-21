@@ -1,0 +1,7 @@
+/.github/ @BCTCB
+/ci/ @BCTCB
+/scripts/ @BCTCB
+/tests/test_ci.py @BCTCB
+/backend/Dockerfile @BCTCB
+/frontend/Dockerfile @BCTCB
+/compose.yaml @BCTCB

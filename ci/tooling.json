@@ -1,0 +1,22 @@
+{
+  "actionlint": {
+    "version": "1.7.12",
+    "checksums": {
+      "darwin_arm64": "aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f",
+      "linux_amd64": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+    }
+  },
+  "crane": {
+    "version": "0.22.1",
+    "assets": {
+      "darwin_arm64": {
+        "name": "go-containerregistry_Darwin_arm64.tar.gz",
+        "sha256": "2231fc8df8806d20d680ff1225db44e095a55dd6ac1ae8eced4faf4b278b78fb"
+      },
+      "linux_amd64": {
+        "name": "go-containerregistry_Linux_x86_64.tar.gz",
+        "sha256": "0ab7a1d6932a213aed964ce97666c3077fe691c8606413674a8b3e0b9ec4cda0"
+      }
+    }
+  }
+}

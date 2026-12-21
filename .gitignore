@@ -1,0 +1,66 @@
+# Local configuration and credentials
+.env*
+!/.env.example
+.aws/
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+
+# Dependencies, caches and build output
+.venv/
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+.DS_Store
+
+# Local databases, uploads, generated reports and logs
+.local/
+data/
+volumes/
+pgdata/
+graphdata/
+uploads/
+imports/
+exports/
+logs/
+traces/
+reports/
+backups/
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.dump
+*.backup
+*.log
+*.jsonl
+
+# Original business documents and datasets
+*.xlsx
+*.xls
+*.xlsm
+*.xlsb
+*.pdf
+*.csv
+*.parquet
+
+# Only generated, reviewed synthetic fixtures belong here; never copy raw data.
+!/tests/fixtures/synthetic/**/*.csv
+!/tests/fixtures/synthetic/**/*.xlsx
+!/tests/fixtures/synthetic/**/*.jsonl

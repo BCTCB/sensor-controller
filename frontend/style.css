@@ -1,0 +1,44 @@
+body { background:#f2f5fa; color:#182e47; font:16px system-ui; margin:0 }
+.status-card { margin:32px auto; max-width:490px; background:white; padding:clamp(20px,5vw,44px); border-radius:18px; box-shadow:0 12px 45px #2034580d }
+small { color:#526681; letter-spacing:1px }
+.status-card p { display:flex; justify-content:space-between; border-bottom:1px solid #e2e8f0; padding:14px 0 }
+.status-card strong { color:#98531b; font-size:14px }
+.status-card strong[data-ok=true] { color:#067459 }
+.status-card section { margin-bottom:28px }
+button:not(.ant-btn) { background:#185fd3; color:white; border:none; border-radius:7px; padding:10px 18px; cursor:pointer }
+.workflow { max-width:1100px; margin:32px auto; padding:24px; background:white; border-radius:18px }
+.workflow h1 { margin-top:0 }
+.workflow h2 { font-size:21px }
+.workflow section { padding:16px 0; border-top:1px solid #dce3ee }
+.workflow form { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:16px 0 }
+.workflow label { display:flex; flex-direction:column; gap:6px; margin:8px 0; max-width:100% }
+.workflow input,.workflow select { padding:9px; border:1px solid #bfcbdc; border-radius:5px; font:inherit; max-width:100%; box-sizing:border-box }
+.workflow input[type=file] { max-width:330px }
+.workflow button:disabled { opacity:.5; cursor:not-allowed }
+.workflow .counts { color:#304c75; line-height:1.8; font-weight:600 }
+.workflow .error { background:#fff0ec; color:#9b241a; padding:14px; border-radius:6px }
+.workflow details { margin:12px 0 }
+.workflow summary { cursor:pointer; color:#1852a2 }
+.workflow pre { max-height:400px; max-width:900px; overflow:auto; white-space:pre-wrap; word-break:break-word; background:#f5f7fa; padding:12px }
+.workflow .mapping-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px }
+.workflow .table-scroll { overflow:auto; margin:16px 0 }
+.workflow table { width:100%; border-collapse:collapse; text-align:left }
+.workflow th,.workflow td { border-bottom:1px solid #e0e6ef; padding:10px; vertical-align:top }
+.workflow .conflict { background:#f6f8fc; border-left:3px solid #de9a38; padding:14px }
+.workflow .conflict strong { width:100% }
+.workflow .conflict label { flex:1; min-width:200px }
+.workflow .type-counts { display:flex; flex-wrap:wrap; gap:12px; margin:16px 0 }
+.workflow .type-counts span { background:#eaf1fc; padding:8px 12px; border-radius:5px }
+.workflow .published { border-left:3px solid #067459; padding-left:16px }
+.workflow .graph-actions { display:flex; flex-wrap:wrap; gap:10px }
+.workflow label.checkbox { flex-direction:row; align-items:center; padding:8px }
+.workflow .query-selectors { display:flex; flex-wrap:wrap; gap:12px; margin:16px 0 }
+.workflow .query-selectors > label { flex:1 1 180px; min-width:0 }
+.workflow .query-selectors select { width:100% }
+.workflow .selected-path,.workflow .source-digest { overflow-wrap:anywhere }
+.workflow .query-result { margin-top:20px; background:#f7fafc; padding:20px; border-radius:8px }
+.workflow .query-result article + article { border-top:1px solid #dce3ee; margin-top:20px }
+.workflow .reading-values { display:grid; grid-template-columns:minmax(90px,1fr) minmax(0,3fr); gap:10px }
+.workflow .reading-values dd { margin:0; overflow-wrap:anywhere }
+.workflow .comparison { font-weight:600; color:#304c75 }
+@media(max-width:1200px) { .workflow { margin:20px 16px; padding:20px } }

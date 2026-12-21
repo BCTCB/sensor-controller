@@ -1,0 +1,16 @@
+# Send only the sources needed by this build; keep credentials and raw data out.
+**
+!package.json
+!package-lock.json
+!index.html
+!main.tsx
+!workflow.tsx
+!graph.tsx
+!query.tsx
+!ui.tsx
+!offline.tsx
+!style.css
+!tsconfig.json
+!tsconfig.offline.json
+!vite.config.js
+!nginx.conf
