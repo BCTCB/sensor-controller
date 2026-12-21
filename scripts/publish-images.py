@@ -94,7 +94,7 @@ def main(argv=None):
         for package in packages.values():
             visibility = package_visibility(package, password)
             visibility_before[package] = visibility
-            if visibility not in (None, 'private'):
+            if visibility != 'private':
                 raise GateError('private_package_required')
     endpoint = os.environ.get('DOCKER_HOST') or subprocess.check_output(
         ['docker', 'context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], text=True).strip()
