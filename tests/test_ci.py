@@ -252,3 +252,7 @@ def test_all_base_image_inputs_are_digest_pinned():
     for name in ('postgres', 'neo4j'):
         image, expected = compose['services'][name]['image'].split('@')
         assert pins[image] == expected
+
+
+def test_intentional_remote_failure_probe():
+    assert False, "intentional CI publication-blocking acceptance probe"
