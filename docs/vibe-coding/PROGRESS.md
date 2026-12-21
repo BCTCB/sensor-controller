@@ -364,3 +364,11 @@ git check-ignore .local/etl/1.2/records.jsonl .local/etl/1.2/catalog.json .local
 #### 恢复远端接入
 
 用户要求从断点继续并完成提交、推送及私有镜像试发布。重新检查时 GitHub CLI 已自动刷新现有登录，BCTCB 账户的 repo / workflow 权限有效，仓库管理接口、Actions 权限和环境读取正常。改用 CLI 作为连接器写入 403 的替代通道，无需扩大现有授权；保持公开源码和私有镜像范围。仓库仍为空，Actions 默认令牌只读且不能批准 PR，尚无环境、变量或保护规则。开始首次源码基线和远端验收；实际结果随后补充。
+
+2026-12-22 远端阶段：79 个复核文件已建立源码基线 `50d16c96bc4f82973fccb4a623ca3f65c49f7754` 并推送 main。首次 Actions [50919770745](https://github.com/BCTCB/sensor-controller/actions/runs/50919770745) 成功：100 项单元通过（7 项数据库用例随后重跑）、前端构建成功、真实双库 74 通过 / 0 跳过，合成 HTTP 回归通过。规则集 30166470 要求 main 经 PR、backend / frontend / integration 三项严格检查、线性历史且禁止删除和强推，无绕过者；目前只有仓库所有者，未虚构第二位审核人，必需批准数为 0。规则集 30166472 限制 v* 标签创建 / 更新 / 删除，仅仓库管理员可执行批准的标签操作。private-images 环境仅接受 main 分支和 v* 标签；默认令牌只读且禁止批准 PR。
+
+故意失败分支 [50920040385](https://github.com/BCTCB/sensor-controller/actions/runs/50920040385) 实际 1 failed / 100 passed / 7 skipped，集成及发布未运行。真实数据库跳过分支 [50920040031](https://github.com/BCTCB/sensor-controller/actions/runs/50920040031) 实际 73 passed / 1 skipped，严格 JUnit 门禁抛出 test_evidence_rejected，发布未运行；两份临时工作树已清理，验收分支与日志保留。
+
+受保护标签 v0.1.0-ci.1 的 [50920423125](https://github.com/BCTCB/sensor-controller/actions/runs/50920423125) 上游检查均成功，但发布被 private_package_required 拒绝。随后通过仓库临时包读取令牌核对：后端包在 23:03:51Z 首次创建为 public，匿名 manifest 可读取；前端未发布。此处实际行为与“新包默认私有”的预期不符，不能记为成功。立即将 ENABLE_IMAGE_PUBLISH 设为 false；[50922555568](https://github.com/BCTCB/sensor-controller/actions/runs/50922555568) 按创建时间、关联仓库、唯一版本及精确 SHA 标签校验后，仅软删除本次后端试验包，随后匿名访问被拒绝。
+
+修复分支收紧发布前门禁：两份目标包必须已经存在且为 private，应用镜像不能用于探测新包默认可见性。增加 6 项直接执行发布入口的回归，覆盖缺失、public、internal、第二个包不符及两个 private 放行，现有 33 项与新增 6 项合计 **39 passed**。待确认无应用代码的包初始化与私有性，再经受保护 PR 和真实发布复验；1.7 仍未整步通过。

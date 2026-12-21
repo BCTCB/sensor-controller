@@ -1,6 +1,7 @@
 from copy import deepcopy
 import json
 from io import BytesIO
+import importlib.util
 import subprocess
 import sys
 import tarfile
@@ -210,6 +211,37 @@ def test_local_snapshot_is_rejected_before_remote_credentials_or_registry_access
     result = subprocess.run([sys.executable, str(ROOT / 'scripts/publish-images.py'), '--bundle', str(tmp_path),
                              '--username', 'ci', '--result', str(tmp_path / 'release.json')], capture_output=True, text=True)
     assert result.returncode == 2 and 'trusted_push_required' in result.stdout
+    assert not (tmp_path / 'release.json').exists()
+
+
+@pytest.mark.parametrize('visibility', [(None, 'private'), ('private', None), ('public', 'private'),
+                                        ('private', 'public'), ('internal', 'private'), ('private', 'private')])
+def test_remote_publisher_requires_two_existing_private_packages(tmp_path, monkeypatch, visibility):
+    monkeypatch.syspath_prepend(str(ROOT / 'scripts'))
+    spec = importlib.util.spec_from_file_location('sensor_ci_publisher', ROOT / 'scripts/publish-images.py')
+    publisher = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(publisher)
+    revision = '1' * 40
+    monkeypatch.setattr(publisher, 'validate_bundle', lambda directory: {'source': {'kind': 'git', 'revision': revision}})
+    monkeypatch.setattr(publisher, 'github_context', lambda: {'event': 'push', 'repository': 'BCTCB/sensor-controller',
+        'ref': 'refs/heads/main', 'protected': True, 'commit': revision, 'checkout': revision})
+    monkeypatch.setenv('GITHUB_ACTIONS', 'true')
+    monkeypatch.setenv('GHCR_TOKEN', 'controlled-fixture-no-real-credential')
+    monkeypatch.delenv('DOCKER_HOST', raising=False)
+    values = dict(zip(('sensor-controller-backend', 'sensor-controller-frontend'), visibility))
+    monkeypatch.setattr(publisher, 'package_visibility', lambda name, token: values[name])
+
+    def docker_phase(*args, **kwargs):
+        raise RuntimeError('both_private_packages_verified')
+
+    monkeypatch.setattr(publisher.subprocess, 'check_output', docker_phase)
+    arguments = ['--bundle', str(tmp_path), '--username', 'ci', '--result', str(tmp_path / 'release.json')]
+    if visibility == ('private', 'private'):
+        with pytest.raises(RuntimeError, match='both_private_packages_verified'):
+            publisher.main(arguments)
+    else:
+        with pytest.raises(publisher.GateError, match='private_package_required'):
+            publisher.main(arguments)
     assert not (tmp_path / 'release.json').exists()
 
 
