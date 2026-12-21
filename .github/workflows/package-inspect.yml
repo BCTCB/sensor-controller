@@ -1,34 +1,81 @@
-name: clean-ci-trial-package
+name: initialize-private-image-packages
 'on':
   push:
     branches: [codex/ci-ghcr-inspect]
 permissions:
   contents: read
 jobs:
-  cleanup:
+  bootstrap:
+    if: github.repository == 'BCTCB/sensor-controller' && github.ref == 'refs/heads/codex/ci-ghcr-inspect'
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    timeout-minutes: 5
     permissions:
       contents: read
       packages: write
     steps:
-      - name: Remove only the public package created by this trial
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install verified native Registry client
+        run: |
+          python3 -m pip install --constraint backend/requirements.txt httpx==0.28.1
+          python3 scripts/install-crane.py
+      - name: Initialize empty packages before application publishing
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 - <<'PYCODE'
-          import json, subprocess
-          endpoint = 'users/BCTCB/packages/container/sensor-controller-backend'
-          package = json.loads(subprocess.check_output(['gh', 'api', endpoint]))
-          assert package['visibility'] == 'public'
-          assert package['created_at'] == '2026-12-21T23:03:51Z'
-          assert package['repository']['full_name'] == 'BCTCB/sensor-controller'
-          assert package['version_count'] == 1
-          versions = json.loads(subprocess.check_output(['gh', 'api', endpoint + '/versions']))
-          assert len(versions) == 1
-          assert versions[0]['metadata']['container']['tags'] == ['sha-50d16c96bc4f82973fccb4a623ca3f65c49f7754']
-          subprocess.run(['gh', 'api', '--method', 'DELETE', endpoint], check=True)
-          check = subprocess.run(['gh', 'api', endpoint], capture_output=True, text=True)
-          assert check.returncode != 0 and json.loads(check.stdout)['status'] == '404'
-          print('PASS: only the identified trial package was soft-deleted; metadata now returns 404')
+          import json, os, subprocess, tarfile, tempfile, time
+          from pathlib import Path
+          results = {}
+          def api(endpoint, method='GET', missing=False):
+              result = subprocess.run(['gh', 'api', '--method', method, endpoint], capture_output=True, text=True)
+              if result.returncode:
+                  value = json.loads(result.stdout)
+                  if missing and str(value.get('status')) == '404':
+                      return None
+                  raise RuntimeError('package_api_' + str(value.get('status')))
+              return json.loads(result.stdout) if result.stdout.strip() else None
+          with tempfile.TemporaryDirectory(prefix='ci-private-init-') as temporary:
+              directory = Path(temporary)
+              config = directory / 'auth'; config.mkdir()
+              (config / 'config.json').write_text('{"auths":{}}')
+              env = dict(os.environ, DOCKER_CONFIG=str(config)); env.pop('GH_TOKEN', None)
+              crane = str(Path('.local/bin/crane').resolve())
+              subprocess.run([crane, 'auth', 'login', 'ghcr.io', '--username', os.environ['GITHUB_ACTOR'], '--password-stdin'], env=env, input=os.environ['GH_TOKEN'] + '\n', text=True, capture_output=True, check=True)
+              archive = directory / 'empty.tar'
+              with tarfile.open(archive, 'w'):
+                  pass
+              for name in ('sensor-controller-frontend', 'sensor-controller-backend'):
+                  endpoint = 'users/BCTCB/packages/container/' + name
+                  existing = api(endpoint, missing=True)
+                  if existing is None:
+                      reference = 'ghcr.io/bctcb/' + name + ':ci-private-bootstrap'
+                      subprocess.run([crane, 'append', '--oci-empty-base', '--new_layer', str(archive), '--new_tag', reference], env=env, check=True)
+                      for attempt in range(12):
+                          value = api(endpoint, missing=True)
+                          if value is not None:
+                              break
+                          time.sleep(2)
+                      else:
+                          raise RuntimeError('package_metadata_unavailable')
+                      if value['visibility'] != 'private':
+                          versions = api(endpoint + '/versions')
+                          assert value['version_count'] == 1 and len(versions) == 1
+                          assert versions[0]['metadata']['container']['tags'] == ['ci-private-bootstrap']
+                          api(endpoint, method='DELETE')
+                          assert api(endpoint, missing=True) is None
+                          raise RuntimeError('empty bootstrap was not private and was removed')
+                  else:
+                      value = existing
+                  assert value['visibility'] == 'private'
+                  results[name] = {key: value.get(key) for key in ('name', 'visibility', 'created_at', 'html_url')}
+                  print(json.dumps(results[name]), flush=True)
+          Path('.local/ci/bootstrap.json').write_text(json.dumps(results, indent=2) + '\n')
           PYCODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: private-package-bootstrap-${{ github.run_id }}
+          path: .local/ci/bootstrap.json
+          include-hidden-files: true
+          if-no-files-found: error
