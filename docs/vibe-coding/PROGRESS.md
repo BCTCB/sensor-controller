@@ -392,3 +392,17 @@ git check-ignore .local/etl/1.2/records.jsonl .local/etl/1.2/catalog.json .local
 正式发布工具改用这两个新目标，本地临时 Registry 演练仍使用原 rehearsal 路径；保留推送前两个包已为 private、同次测试镜像归档、严格双库零跳过、不可覆盖不同内容 SHA 标签、推送后私有性复核、匿名拒绝和完整摘要拉取等检查。正式结果新增实际 API visibility 字段。开始只读 Actions 权限核验和受保护发布复验，结果随后追加；此时仍不记整步通过。
 
 只读 Actions 核验 [50958832910](https://github.com/BCTCB/sensor-controller/actions/runs/50958832910) 已成功：仓库临时令牌能读取两个新目标，API visibility 均为 private，两个包都只有初始化版本。修改后的本地门禁测试 **39 passed**，证据为 `.local/ci/remote/new-target-ci-gates.xml`、`manual-targets-actions-run.json`、`manual-targets-actions-private.json` 及对应日志。开始受保护 PR 检查，随后从合入 main 的提交试发布。
+
+### 1.7 最终验收通过 · 2026-12-22 · GHCR 私有应用镜像发布
+
+本条取代此前 1.7 的远端待验结论。用户确认已完成两个新私有包的 Actions Write 设置后，改用新目标的 [PR #2](https://github.com/BCTCB/sensor-controller/pull/2) 通过 push / PR 全部必需检查，以普通 squash 合入受保护 main，未使用管理员绕过。发布开关在检查成功后启用，合并提交 `2a80d29083200fdaf64095ac92155bbe9374b4af` 自动触发正式运行 [50959768198](https://github.com/BCTCB/sensor-controller/actions/runs/50959768198)。
+
+- backend、frontend、integration、publish 四个 job 全部成功。单元及门禁 **106 passed / 7 skipped**；7 项是随后在真实双库执行的已知用例。正式真实双库 **74 passed / 0 skipped**，干净前端构建、pip check、迁移检查、合成导入至查询及故障恢复回归均通过。迁移为 `0003_simulation`，发布平台为 `linux/amd64`；不将 Mac 本地 arm64 演练称为远端多架构发布。
+- 发布阶段加载同次集成测试导出的两份镜像，没有重新构建。后端仓库摘要为 `sha256:84d2e6bcec3c23fea08921b89b3b08e4e2bd512db1f2e9d5a0beee67e54567e1`，前端为 `sha256:2cca85d3e613c9ff46a8ce58c19e7500c337334e892183d66577f446fe4e5e55`。目标分别是 `ghcr.io/bctcb/sensor-controller-private-backend`、`ghcr.io/bctcb/sensor-controller-private-frontend`，标签均为 `sha-2a80d29083200fdaf64095ac92155bbe9374b4af`。
+- 两个应用包推送前后 API visibility 均为 **private**；匿名读取均被拒绝。发布进程用临时仓库凭据按摘要实际完整下载镜像归档，配置摘要与被测试镜像一致，Docker 加载成功。正式结果 `release.json` 的 authenticated_pull / anonymous_pull_denied 均为 true，并保留实际 visibility 字段。
+- 在本机再次独立读取正式标签及仓库摘要，配置、源码标签、迁移标签和平台均与报告一致；独立空凭据配置访问两个正式摘要均被拒绝。这里只读校验元数据，完整冷拉取证据来自发布 job，不混淆二者。
+- 故意失败 [50920040385](https://github.com/BCTCB/sensor-controller/actions/runs/50920040385) 和真实数据库跳过 [50920040031](https://github.com/BCTCB/sensor-controller/actions/runs/50920040031) 的远端拒绝证据保留；目标切换未修改这些门禁。临时核验工作流已停用、干净工作树已清理，正式 ci.yml 和主分支 / 标签 / 镜像环境保护仍启用。没有将个人初始化 Token 写入源码或流水线，发布使用现有临时 GITHUB_TOKEN。
+
+实际远端验收摘要为 `.local/sensor-1.7-remote-result.json`；原始证据位于 `.local/ci/remote/private-release-final/`，包含 JUnit、前端与合成 JSON、原始 release.json、完整发布日志、运行元数据以及 independent-registry-check.json。本地旧的 `.local/sensor-1.7-result.json` 继续单独保留，不将本地摘要当作 GHCR 摘要。
+
+**1.7 已通过验收，当前严格通过 7/23 项。1.2 / 1.4 的原设备数量口径差异继续保留，不因本次发布更改结论。下一项为 2.1 检索评测基线，尚未执行；本次没有部署测试或生产应用。**
