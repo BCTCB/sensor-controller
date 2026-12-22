@@ -1,0 +1,26 @@
+name: verify-private-image-targets
+'on':
+  push:
+    branches: [codex/ci-private-target-check]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Verify both manually initialized packages are private and accessible
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PYCODE'
+          import json, subprocess
+          for name in ('sensor-controller-private-backend', 'sensor-controller-private-frontend'):
+              value = json.loads(subprocess.check_output(['gh', 'api', 'users/BCTCB/packages/container/' + name]))
+              print(json.dumps({key: value.get(key) for key in ('name', 'visibility', 'html_url', 'version_count')}), flush=True)
+              assert value['visibility'] == 'private', 'private package required before any application push'
+          print('PASS: both target packages are private and readable with this repository Actions token')
+          PYCODE
