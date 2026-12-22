@@ -384,3 +384,11 @@ git check-ignore .local/etl/1.2/records.jsonl .local/etl/1.2/catalog.json .local
 个人 CLI 的既有 repo / workflow 权限已足以提交、推送、管理保护规则并运行 CI，最初 403 阻塞已解决；包读取和清理使用仓库现有的临时 Actions 令牌，没有扩大个人令牌权限。已确认现有 REST / GraphQL 管理面没有包可见性变更入口；浏览器备用通道仍不可用。发布保持 **ENABLE_IMAGE_PUBLISH=false**，等待提供已配置为 private 且允许本仓库 Actions 写入的两个 GHCR 包地址，或另一个已授权的私有镜像目标。
 
 远端证据集中在忽略目录 `.local/ci/remote/`：首次和修复后的 JUnit、前端/合成结果、故意失败/跳过日志、首次发布私有性拒绝日志、精确清理日志、两次空白初始化日志、服务器有效保护规则及工作流启停状态。最终续接清单仍为 `.local/sensor-1.7-resume.json`。**源码提交、推送、保护规则及远端检查已完成；成功私有镜像摘要和认证拉取仍待验。严格通过数保持 6/23，不记 1.7 整步通过，未执行 2.1。**
+
+#### 个人账号初始化完成后恢复私有发布
+
+用户按手动步骤，通过个人账号将空白占位镜像上传到 `ghcr.io/bctcb/sensor-controller-private-backend:bootstrap` 和 `ghcr.io/bctcb/sensor-controller-private-frontend:bootstrap`。本机使用现有 Docker 登录独立核对：两个 manifest 都能认证读取，摘要均为 `sha256:3ebf3bb2bd0cae351b68e8e603ddf944571193d7394e9c9700ec782852363500`，文件系统层数为 0；独立空凭据配置的匿名访问均被拒绝。原始资料与应用源码没有进入占位包。用户随后确认已在包页面完成 Private 与本仓库 Actions Write 设置。
+
+正式发布工具改用这两个新目标，本地临时 Registry 演练仍使用原 rehearsal 路径；保留推送前两个包已为 private、同次测试镜像归档、严格双库零跳过、不可覆盖不同内容 SHA 标签、推送后私有性复核、匿名拒绝和完整摘要拉取等检查。正式结果新增实际 API visibility 字段。开始只读 Actions 权限核验和受保护发布复验，结果随后追加；此时仍不记整步通过。
+
+只读 Actions 核验 [50958832910](https://github.com/BCTCB/sensor-controller/actions/runs/50958832910) 已成功：仓库临时令牌能读取两个新目标，API visibility 均为 private，两个包都只有初始化版本。修改后的本地门禁测试 **39 passed**，证据为 `.local/ci/remote/new-target-ci-gates.xml`、`manual-targets-actions-run.json`、`manual-targets-actions-private.json` 及对应日志。开始受保护 PR 检查，随后从合入 main 的提交试发布。

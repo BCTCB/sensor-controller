@@ -87,7 +87,8 @@ def main(argv=None):
     password = os.environ.get(args.password_env, '')
     if not password:
         raise GateError('registry_credentials_missing')
-    packages = {name: 'sensor-controller-' + name for name in ('backend', 'frontend')}
+    package_prefix = 'sensor-controller-' if local else 'sensor-controller-private-'
+    packages = {name: package_prefix + name for name in ('backend', 'frontend')}
     if local:
         local_privacy(registry, args.username, password)
     else:
@@ -178,6 +179,8 @@ def main(argv=None):
             report['images'][name] = {'reference': reference, 'digest': image_digest,
                                      'config_id': manifest['images'][name]['config_digest'], 'tested_engine_id': actual[name]['id'],
                                      'platform': actual[name]['platform'], 'authenticated_pull': True, 'anonymous_pull_denied': True}
+            if not local:
+                report['images'][name]['visibility'] = visibility
             print('PASS: ' + name + ' published and pulled by digest ' + image_digest, flush=True)
     args.result.parent.mkdir(parents=True, exist_ok=True)
     args.result.write_text(json.dumps(report, indent=2) + '\n')

@@ -1,6 +1,6 @@
 # 持续集成与私有镜像发布 · 1.7
 
-目标仓库为 `BCTCB/sensor-controller`。工作流使用 GitHub Actions，镜像目标为 `ghcr.io/bctcb/sensor-controller-backend`、`ghcr.io/bctcb/sensor-controller-frontend`。没有服务部署步骤；测试环境更新留给 2.7。
+目标仓库为 `BCTCB/sensor-controller`。工作流使用 GitHub Actions，正式镜像目标为 `ghcr.io/bctcb/sensor-controller-private-backend`、`ghcr.io/bctcb/sensor-controller-private-frontend`。这两个目标由用户通过个人账号上传空白占位包后，在网页确认 Private 并授予本仓库 Actions Write 权限。没有服务部署步骤；测试环境更新留给 2.7。
 
 ## 检查和发布
 
@@ -44,7 +44,7 @@ GITHUB_TOKEN 仅在发布步骤注入进程环境，通过 stdin 登录；Docker
 4. ENABLE_IMAGE_PUBLISH 当前为 **false**。应用发布要求两个目标包已经存在且为 private，并允许本仓库 Actions 写入。新包初始化只能使用不含应用代码的占位产物，若可见性不符就清理并停止。
 5. 正常检查、故意失败和真实数据库跳过三条远端路径均已验收，记录见 [PROGRESS.md](vibe-coding/PROGRESS.md)。1.7 尚缺成功的私有镜像发布和按摘要认证拉取结果；没有部署应用。
 
-本账号首次应用包及两次空白占位包试验实际创建为 public，均已清理；临时初始化工作流已停用，正式 CI 保持启用。不能以文档中的默认可见性替代实际检查。继续发布需要两个已配置为 private 的 GHCR 包地址和本仓库的 Actions 写入权限，或另一个已授权的私有镜像仓库；无需在聊天中提供密码或令牌。当前没有通过验收的 GHCR 私有镜像摘要，不将本地 Registry 摘要或被拒绝的试验算作远端成功。
+本账号此前由工作流首次创建的应用包及两次空白占位包试验实际为 public，均已清理；临时初始化工作流已停用，正式 CI 保持启用。用户改用个人账号完成两个新目标包初始化，并在网页设置 Private 和本仓库 Actions Write。只读核验 [50958832910](https://github.com/BCTCB/sensor-controller/actions/runs/50958832910) 已用本仓库临时 Actions 令牌确认两个包的 API 可见性均为 private。发布目标切换仍需通过受保护 PR 和正式试发布。不能以文档中的默认可见性替代实际检查，也不将占位包、本地 Registry 摘要或被拒绝的试验算作应用发布成功。
 
 ## 本地复验
 

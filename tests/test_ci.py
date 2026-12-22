@@ -228,7 +228,7 @@ def test_remote_publisher_requires_two_existing_private_packages(tmp_path, monke
     monkeypatch.setenv('GITHUB_ACTIONS', 'true')
     monkeypatch.setenv('GHCR_TOKEN', 'controlled-fixture-no-real-credential')
     monkeypatch.delenv('DOCKER_HOST', raising=False)
-    values = dict(zip(('sensor-controller-backend', 'sensor-controller-frontend'), visibility))
+    values = dict(zip(('sensor-controller-private-backend', 'sensor-controller-private-frontend'), visibility))
     monkeypatch.setattr(publisher, 'package_visibility', lambda name, token: values[name])
 
     def docker_phase(*args, **kwargs):
