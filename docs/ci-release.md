@@ -30,7 +30,7 @@ GITHUB_TOKEN 仅在发布步骤注入进程环境，通过 stdin 登录；Docker
 
 目标仓库为 `https://github.com/BCTCB/sensor-controller`，已登记为本地 origin。
 
-## 仓库配置与当前阻塞
+## 仓库配置与验收结果
 
 首次接入前核对目标仓库为空且公开。完成本地验收及 79 个文件的复核后，用户明确授权：“授权当前清单提交到公开仓库并试跑”。授权范围包括这批源码首次提交与推送、配置保护规则和 GHCR 私有镜像试发布。
 
@@ -41,10 +41,19 @@ GITHUB_TOKEN 仅在发布步骤注入进程环境，通过 stdin 登录；Docker
 1. main 规则集 30166470：必须经过 PR，并通过 GitHub Actions 的 backend、frontend、integration 三项严格检查；要求线性历史，禁止删除、强推，无绕过者。目前只确认仓库所有者，必需批准数为 0，不把这项配置称为独立人工审核；CODEOWNERS 已提交。
 2. v* 标签规则集 30166472：限制创建、更新和删除，仅仓库管理员可执行获准的标签操作。发布工具另行核验语义版本格式与 main 历史。
 3. private-images 环境：只接受 main 分支和 v* 标签；Actions 默认令牌只读，不能批准 PR，正式流水线仅 publish job 获得 packages 写权限。
-4. ENABLE_IMAGE_PUBLISH 当前为 **false**。应用发布要求两个目标包已经存在且为 private，并允许本仓库 Actions 写入。新包初始化只能使用不含应用代码的占位产物，若可见性不符就清理并停止。
-5. 正常检查、故意失败和真实数据库跳过三条远端路径均已验收，记录见 [PROGRESS.md](vibe-coding/PROGRESS.md)。1.7 尚缺成功的私有镜像发布和按摘要认证拉取结果；没有部署应用。
+4. ENABLE_IMAGE_PUBLISH 当前已启用为 **true**。应用发布要求两个目标包已经存在且为 private，并允许本仓库 Actions 写入。新包初始化只能使用不含应用代码的占位产物，若可见性不符就清理并停止。
+5. 正常检查、故意失败、真实数据库跳过和成功私有发布四条远端路径均已验收，记录见 [PROGRESS.md](vibe-coding/PROGRESS.md)。失败和关键数据库测试跳过均阻止发布；成功产物已按摘要认证下载、核对配置并通过 Docker 加载。没有部署应用。
 
-本账号此前由工作流首次创建的应用包及两次空白占位包试验实际为 public，均已清理；临时初始化工作流已停用，正式 CI 保持启用。用户改用个人账号完成两个新目标包初始化，并在网页设置 Private 和本仓库 Actions Write。只读核验 [50958832910](https://github.com/BCTCB/sensor-controller/actions/runs/50958832910) 已用本仓库临时 Actions 令牌确认两个包的 API 可见性均为 private。发布目标切换仍需通过受保护 PR 和正式试发布。不能以文档中的默认可见性替代实际检查，也不将占位包、本地 Registry 摘要或被拒绝的试验算作应用发布成功。
+本账号此前由工作流首次创建的应用包及两次空白占位包试验实际为 public，均已清理；临时初始化和只读核验工作流均已停用，正式 CI 保持启用。用户改用个人账号完成两个新目标包初始化，并在网页设置 Private 和本仓库 Actions Write。只读核验 [50958832910](https://github.com/BCTCB/sensor-controller/actions/runs/50958832910) 已确认两个包的 API 可见性均为 private，目标切换经 [PR #2](https://github.com/BCTCB/sensor-controller/pull/2) 正常合入 main。
+
+2026-12-22 的正式验收运行 [50959768198](https://github.com/BCTCB/sensor-controller/actions/runs/50959768198) 已成功，验收源码为 `2a80d29083200fdaf64095ac92155bbe9374b4af`，迁移为 `0003_simulation`，发布平台为 `linux/amd64`。单元 / 门禁 106 passed、7 项已知数据库用例延至下一阶段；真实双库 74 passed、0 skipped，前端构建及合成 HTTP 回归通过。两个包在应用推送前后均由 API 核对为 private，匿名读取被拒绝，认证后完整下载同一摘要的归档并核对配置、加载成功；本机独立核对标签、仓库摘要、配置、源码与迁移标签也一致。
+
+| 应用镜像 | 已验收的仓库摘要 |
+| --- | --- |
+| ghcr.io/bctcb/sensor-controller-private-backend | `sha256:84d2e6bcec3c23fea08921b89b3b08e4e2bd512db1f2e9d5a0beee67e54567e1` |
+| ghcr.io/bctcb/sensor-controller-private-frontend | `sha256:2cca85d3e613c9ff46a8ce58c19e7500c337334e892183d66577f446fe4e5e55` |
+
+两个应用标签均为 `sha-2a80d29083200fdaf64095ac92155bbe9374b4af`；bootstrap 只是初始化占位标签，不作为应用运行版本。此记录固定一次验收发布，之后的 main 自动发布应以对应运行的 release.json 为准。不能以文档中的默认可见性替代实际检查，也不将占位包、本地 Registry 摘要或被拒绝的试验算作应用发布成功。
 
 ## 本地复验
 
@@ -63,7 +72,7 @@ GITHUB_TOKEN 仅在发布步骤注入进程环境，通过 stdin 登录；Docker
 
 本地工作区没有干净 Git 提交时，以明确的 local_snapshot 标识源码，不伪造提交 SHA；这种标识只允许推送到 127.0.0.1 的演练仓库，无法发布到 GHCR。临时 Registry、卷、登录配置和应用镜像引用在退出时清理，保留基础镜像缓存及忽略目录的报告。`--bundle <已有验证包>` 仅用于诊断本地 Registry 互通，仍会重新检查全部门禁；最终代码变更后需重新完整演练。
 
-最终摘要为 `.local/sensor-1.7-result.json`，明确区分本地镜像摘要与尚未执行的 GitHub / GHCR 结果。本地网络无法访问官方镜像端点时，只有在官方索引摘要已核对后才可预取相同摘要的公共镜像站副本，不修改 TLS 校验或 Docker 全局配置。
+`.local/sensor-1.7-result.json` 保留本地演练结果；实际远端验收摘要为 `.local/sensor-1.7-remote-result.json`，原始报告和发布日志位于 `.local/ci/remote/private-release-final/`。本地和远端结果分别记录，不混用摘要或平台。本地网络无法访问官方镜像端点时，只有在官方索引摘要已核对后才可预取相同摘要的公共镜像站副本，不修改 TLS 校验或 Docker 全局配置。
 
 Registry 推送与拉取统一使用固定版本、校验官方发布摘要的原生 crane 客户端，直接从同一主机访问仓库；Docker 负责已测试镜像的归档及拉取归档的加载核对。这样在 Docker Desktop 的宿主机 / 虚拟机网络分离情况下，回环演练仍与远端使用相同发布路径。按摘要拉取会实际下载完整镜像归档，核对其中配置文件摘要后再加载，不靠已有本地层冒充拉取成功。
 
